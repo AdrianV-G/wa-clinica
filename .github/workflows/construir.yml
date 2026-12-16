@@ -1,0 +1,47 @@
+name: Construir instaladores
+
+# Genera la app para Mac y Windows. Al subir una etiqueta (v1.0.0) adjunta los
+# archivos a una Release, que es de donde el SaaS enlaza la descarga.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  construir:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            nombre: WA-Clinica-Mac
+          - os: windows-latest
+            nombre: WA-Clinica-Windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: Empaquetar
+        run: pyinstaller --noconfirm --windowed --name "WA Clinica" --collect-submodules pywhatkit --collect-data tkcalendar run.py
+      - name: Comprimir (Mac)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent "dist/WA Clinica.app" "${{ matrix.nombre }}.zip"
+      - name: Comprimir (Windows)
+        if: runner.os == 'Windows'
+        run: Compress-Archive -Path "dist/WA Clinica" -DestinationPath "${{ matrix.nombre }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.nombre }}
+          path: ${{ matrix.nombre }}.zip
+      - name: Adjuntar a la Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.nombre }}.zip

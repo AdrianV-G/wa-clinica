@@ -1,0 +1,4 @@
+requests>=2.31
+pywhatkit>=5.4
+pyautogui>=0.9.54
+tkcalendar>=1.6.1

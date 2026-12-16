@@ -26,9 +26,9 @@ Cada mensaje se puede **editar a mano** antes de enviar, y puedes **quitar** a q
 - **No manda a grupos ni usa WhatsApp Business API.** Es WhatsApp Web normal.
 - **No programa envíos futuros.** Cada lote se prepara y se envía en el momento.
 - **No guarda datos de pacientes.** Los consulta de tu sistema, los usa en el momento y no los almacena.
-- **La llave de tu clínica se guarda en el llavero de tu computadora** (Keychain en Mac, Administrador de credenciales en Windows), no en un archivo de texto. Si la mueves de equipo o la regeneras en el sistema, vincula de nuevo.
   Lo único local: tu configuración, el conteo del día, una bitácora sin textos ni teléfonos completos y,
   si el sistema no respondió, una cola de avisos pendientes (solo identificadores, tipo y fecha).
+- **La llave de tu clínica se guarda en el llavero de tu computadora** (Keychain en Mac, Administrador de credenciales en Windows), no en un archivo de texto. Si la mueves de equipo o la regeneras en el sistema, vincula de nuevo.
 - **Cada envío queda registrado en tu sistema** (quién, tipo, fecha y resultado; nunca el texto ni el teléfono).
   Si el sistema no responde, la app te lo avisa en pantalla y lo reintenta sola; mientras tanto ese envío no
   aparece en el historial de tu sistema.

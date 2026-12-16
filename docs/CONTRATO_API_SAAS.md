@@ -44,7 +44,7 @@ borrarse y no sustituyen al `AuditLog`.
 | Pantalla «Conectar WhatsApp» (código) | ✅ en Configuración | Conexión |
 | Edición del consentimiento de un cliente ya creado (UI) | ❌ la API ya lo acepta; falta la pantalla | Promociones, Resultados |
 | Adjuntos de resultados en el expediente + `wa-jobs.adjuntos` | ❌ por construir | Resultados |
-| Página/enlace de descarga de la app | ❌ por construir | Conexión |
+| Botones de descarga Mac / Windows en «Conectar WhatsApp» | ✅ `web/lib/wa-clinica.ts` (`NEXT_PUBLIC_WA_CLINICA_URL` para cambiar el origen) | Conexión |
 | Aviso de privacidad menciona a WhatsApp/Meta | ❌ por hacer (legal) | Legal |
 
 Implementado en el repo del SaaS, rama `feature/bridge-whatsapp` (worktree `wt-bridge-whatsapp`), sin desplegar.

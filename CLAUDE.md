@@ -27,3 +27,4 @@ Mongo, n8n ni nada de ese repo**: no copies cosas de allá sin pensarlo.
 - Un mensaje con `[corchetes]` sin resolver no se envía.
 - No modifiques el SaaS desde aquí sin pedirlo: es otro repo con despliegue por vertical y varias ramas.
 - Tests: `.venv/bin/python -m pytest -q`. La prueba de GUI de punta a punta requiere pantalla (ver README).
+- La API key vive en el llavero del sistema (`config.py`, paquete `keyring`), nunca en `config.json` ni en logs. Las pruebas usan un llavero falso: no toques el real.

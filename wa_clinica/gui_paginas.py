@@ -112,12 +112,15 @@ class PaginaConexion(Pagina):
         def listo(nombre):
             cfg = self.app.cfg
             cfg.saas_url, cfg.api_key, cfg.clinica = url, key, nombre or clinica
-            config.guardar(cfg)
+            en_llavero = config.guardar(cfg)
             self.url.delete(0, "end"); self.url.insert(0, url)
             self.key.delete(0, "end"); self.key.insert(0, key)
             self.codigo.delete(0, "end")
             self.pintar_estado()
             messagebox.showinfo("Listo", f"Vinculada con «{cfg.clinica}».")
+            if not en_llavero:
+                messagebox.showwarning("Llave sin protección extra", "No se pudo usar el llavero de este equipo; "
+                                       "la llave quedó en un archivo solo legible por tu usuario.")
 
         self.app.en_segundo_plano("Probando la conexión…", trabajo, listo)
 

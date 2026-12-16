@@ -29,7 +29,19 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
       - name: Empaquetar
-        run: pyinstaller --noconfirm --windowed --name "WA Clinica" --collect-submodules pywhatkit --collect-data tkcalendar run.py
+        run: pyinstaller --noconfirm --windowed --name "WA Clinica" --collect-submodules pywhatkit --collect-submodules keyring --copy-metadata keyring --collect-data tkcalendar run.py
+      - name: Autoprueba del llavero (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          "dist/WA Clinica.app/Contents/MacOS/WA Clinica" --probar-llavero llavero.txt
+          cat llavero.txt; grep -q '^OK' llavero.txt
+      - name: Autoprueba del llavero (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "dist/WA Clinica/WA Clinica.exe" -ArgumentList "--probar-llavero","llavero.txt" -Wait
+          Get-Content llavero.txt
+          if (-not (Select-String -Path llavero.txt -Pattern '^OK' -Quiet)) { exit 1 }
       - name: Comprimir (Mac)
         if: runner.os == 'macOS'
         run: ditto -c -k --keepParent "dist/WA Clinica.app" "${{ matrix.nombre }}.zip"

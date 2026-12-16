@@ -57,6 +57,47 @@ def _ruta() -> Path:
     return carpeta_datos() / "config.json"
 
 
+# La API key NO va en config.json: se guarda en el llavero del sistema (Keychain en Mac,
+# Administrador de credenciales en Windows). Solo si el llavero no responde se cae a
+# config.json (permiso 0600) y `guardar` lo avisa devolviendo False.
+SERVICIO_LLAVERO = APP_NOMBRE
+USUARIO_LLAVERO = "api_key"
+
+
+def _llavero_leer() -> str | None:
+    try:
+        import keyring
+        return keyring.get_password(SERVICIO_LLAVERO, USUARIO_LLAVERO)
+    except Exception:  # sin backend, bloqueado, etc.
+        return None
+
+
+def _llavero_guardar(valor: str) -> bool:
+    try:
+        import keyring
+        if valor:
+            keyring.set_password(SERVICIO_LLAVERO, USUARIO_LLAVERO, valor)
+        else:
+            try:
+                keyring.delete_password(SERVICIO_LLAVERO, USUARIO_LLAVERO)
+            except keyring.errors.PasswordDeleteError:
+                pass
+        return True
+    except Exception:
+        return False
+
+
+def _escribir(datos: dict) -> None:
+    ruta = _ruta()
+    tmp = ruta.with_suffix(".tmp")
+    tmp.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        tmp.chmod(0o600)
+    except OSError:
+        pass
+    tmp.replace(ruta)
+
+
 def cargar() -> Config:
     ruta = _ruta()
     if not ruta.exists():
@@ -66,18 +107,27 @@ def cargar() -> Config:
     except (OSError, ValueError):
         return Config()
     validos = {k: v for k, v in datos.items() if k in Config.__dataclass_fields__}
-    return Config(**validos)
+    cfg = Config(**validos)
+    en_archivo = cfg.api_key  # versiones <= 0.1.0 la guardaban aquí
+    cfg.api_key = _llavero_leer() or ""
+    if en_archivo and not cfg.api_key:
+        cfg.api_key = en_archivo
+        if _llavero_guardar(en_archivo):  # migrar al llavero y sacarla del archivo
+            guardar(cfg)
+    elif en_archivo and cfg.api_key:
+        guardar(cfg)  # ya está en el llavero: borrar la copia del archivo
+    return cfg
 
 
-def guardar(cfg: Config) -> None:
-    ruta = _ruta()
-    tmp = ruta.with_suffix(".tmp")
-    tmp.write_text(json.dumps(asdict(cfg), ensure_ascii=False, indent=2), encoding="utf-8")
-    try:
-        tmp.chmod(0o600)  # contiene la API key
-    except OSError:
-        pass
-    tmp.replace(ruta)
+def guardar(cfg: Config) -> bool:
+    """Guarda la configuración. True si la API key quedó en el llavero del sistema."""
+    datos = asdict(cfg)
+    en_llavero = _llavero_guardar(cfg.api_key)
+    if en_llavero or not cfg.api_key:
+        datos["api_key"] = ""
+        en_llavero = True
+    _escribir(datos)
+    return en_llavero
 
 
 def normalizar_url(url: str) -> str:

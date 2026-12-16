@@ -7,10 +7,34 @@ from tools.mock_saas import API_KEY, crear_servidor
 from wa_clinica import config, envio, limite, plantillas, saas, telefonos
 
 
+class LlaveroFalso:
+    """Llavero en memoria: las pruebas nunca tocan el llavero real del equipo."""
+    def __init__(self):
+        self.datos = {}
+
+    def get_password(self, servicio, usuario):
+        return self.datos.get((servicio, usuario))
+
+    def set_password(self, servicio, usuario, valor):
+        self.datos[(servicio, usuario)] = valor
+
+    def delete_password(self, servicio, usuario):
+        import keyring.errors
+        if (servicio, usuario) not in self.datos:
+            raise keyring.errors.PasswordDeleteError("no existe")
+        del self.datos[(servicio, usuario)]
+
+
 @pytest.fixture(autouse=True)
 def datos_aislados(tmp_path, monkeypatch):
+    import keyring
     monkeypatch.setenv("WA_CLINICA_HOME", str(tmp_path))
     monkeypatch.setenv("WA_CLINICA_SIMULAR", "1")
+    falso = LlaveroFalso()
+    monkeypatch.setattr(keyring, "get_password", falso.get_password)
+    monkeypatch.setattr(keyring, "set_password", falso.set_password)
+    monkeypatch.setattr(keyring, "delete_password", falso.delete_password)
+    return falso
 
 
 @pytest.fixture
@@ -73,8 +97,40 @@ def test_codigo_invalido(malo):
 
 def test_config_se_guarda_y_ignora_campos_desconocidos(tmp_path):
     config.guardar(config.Config(saas_url="https://a", api_key="k", limite_diario=50))
-    (tmp_path / "config.json").write_text('{"api_key": "k2", "campo_viejo": 1}', encoding="utf-8")
-    assert config.cargar().api_key == "k2"
+    (tmp_path / "config.json").write_text('{"saas_url": "https://b", "campo_viejo": 1}', encoding="utf-8")
+    c = config.cargar()
+    assert c.saas_url == "https://b" and c.api_key == "k"   # la llave viene del llavero
+
+
+def test_api_key_va_al_llavero_y_no_al_archivo(tmp_path, datos_aislados):
+    assert config.guardar(config.Config(saas_url="https://a", api_key="llave-secreta")) is True
+    assert "llave-secreta" not in (tmp_path / "config.json").read_text(encoding="utf-8")
+    assert datos_aislados.datos[(config.SERVICIO_LLAVERO, config.USUARIO_LLAVERO)] == "llave-secreta"
+    assert config.cargar().api_key == "llave-secreta"
+
+
+def test_migra_la_llave_de_versiones_anteriores(tmp_path, datos_aislados):
+    (tmp_path / "config.json").write_text('{"saas_url": "https://a", "api_key": "vieja"}', encoding="utf-8")
+    assert config.cargar().api_key == "vieja"
+    assert "vieja" not in (tmp_path / "config.json").read_text(encoding="utf-8")
+    assert datos_aislados.datos[(config.SERVICIO_LLAVERO, config.USUARIO_LLAVERO)] == "vieja"
+
+
+def test_sin_llavero_cae_al_archivo_y_avisa(tmp_path, monkeypatch):
+    import keyring
+
+    def roto(*a, **k):
+        raise RuntimeError("sin llavero")
+    monkeypatch.setattr(keyring, "set_password", roto)
+    monkeypatch.setattr(keyring, "get_password", roto)
+    assert config.guardar(config.Config(saas_url="https://a", api_key="k")) is False
+    assert config.cargar().api_key == "k"
+
+
+def test_desvincular_borra_la_llave_del_llavero(datos_aislados):
+    config.guardar(config.Config(saas_url="https://a", api_key="k"))
+    config.guardar(config.Config(saas_url="https://a", api_key=""))
+    assert (config.SERVICIO_LLAVERO, config.USUARIO_LLAVERO) not in datos_aislados.datos
 
 
 # ── cliente del SaaS contra el mock ───────────────────────────────────────

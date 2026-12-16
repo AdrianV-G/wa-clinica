@@ -171,6 +171,10 @@ los pacientes; y las acciones no se atribuyen a una persona. Mínimo recomendado
 4. Rate limit por llave.
 5. Idealmente, un token por usuario/equipo en lugar de uno por clínica, para atribuir acciones a una persona.
 
+> **Dónde guarda la app la llave (desde v0.1.1):** en el llavero del sistema operativo, no en `config.json`.
+> Las versiones 0.1.0 la dejaban en `config.json`; al abrir la v0.1.1 se migra sola. Si el llavero no
+> responde, cae a `config.json` (permiso 0600) y avisa en pantalla.
+
 ## Código de vinculación
 
 El SaaS muestra (Configuración → Conectar WhatsApp) un código `wacl1.` + base64url de

@@ -2,7 +2,8 @@
 
 App de escritorio (Mac y Windows) para que cada clínica del SaaS mande por WhatsApp, desde su propia
 computadora: **recordatorios de cita, promociones, mensajes personalizados y resultados de estudios con
-archivos adjuntos**. Se vincula al SaaS con la API key de la clínica; no guarda datos de pacientes.
+archivos adjuntos**. Se vincula al SaaS con la API key de la clínica; no guarda datos de pacientes. La API key se guarda en el llavero del sistema
+(Keychain en Mac, Administrador de credenciales en Windows), no en `config.json`.
 
 Nació del motor de envío de `wa-bot-remainder` (recordatorios internos de DESEMPCEO), separado a
 propósito: aquí no hay Mongo, n8n ni nada interno, solo el puente con el SaaS
@@ -28,7 +29,7 @@ y WhatsApp Web vinculado, y sin usar mouse/teclado durante el envío.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest -q                      # pruebas (39)
+.venv/bin/python -m pytest -q                      # pruebas (43)
 .venv/bin/python -m tools.mock_saas                # SaaS de mentira en :8765, API key «clave-de-prueba»
 WA_CLINICA_SIMULAR=1 python3 run.py                # la app SIN mandar nada por WhatsApp
 ```

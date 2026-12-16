@@ -132,7 +132,7 @@ def test_lote_envia_y_cuenta(tmp_path):
     envio.enviar_lote(ds, cfg, "prueba")
     assert [d.status for d in ds] == ["ok", "ok"]
     assert limite.enviados_hoy() == 3          # 1 texto + 1 texto + 1 archivo
-    linea = (tmp_path / "envios.log").read_text()
+    linea = (tmp_path / "envios.log").read_text(encoding="utf-8")
     assert "5512345678" not in linea and "••••5678" in linea and "Hola" not in linea
 
 

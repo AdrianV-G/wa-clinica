@@ -47,6 +47,9 @@ class Config:
     pausa_min: int = 45           # segundos entre mensajes (aleatorio entre min y max)
     pausa_max: int = 120
     plantillas: dict = field(default_factory=dict)  # plantillas propias {clave: texto}
+    direccion: str = ""           # del consultorio, para los mensajes
+    link_ubicacion: str = ""      # enlace del mapa (Google Maps)
+    duracion_cita: int = 45       # minutos, para el evento de «Agregar a calendario»
 
     @property
     def vinculada(self) -> bool:

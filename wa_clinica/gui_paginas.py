@@ -42,7 +42,8 @@ class Pagina(ttk.Frame):
         caja = caja_texto(parent, height=altura)
         caja.insert("1.0", plantillas.texto_de(clave, self.app.cfg.plantillas))
         caja.pack(fill="x", pady=(4, 4))
-        ttk.Label(parent, text="Variables: " + "  ".join(plantillas.VARIABLES), style="Tarjeta.Suave.TLabel").pack(anchor="w")
+        ttk.Label(parent, text="Variables: " + "  ".join(plantillas.VARIABLES), style="Tarjeta.Suave.TLabel",
+                  wraplength=760, justify="left").pack(anchor="w")
         return caja
 
     def recordar_plantilla(self, clave: str, caja: tk.Text) -> str:
@@ -168,7 +169,19 @@ class PaginaRecordatorios(Pagina):
         ttk.Label(f, text="Citas del día:", style="Tarjeta.TLabel").pack(side="left")
         self.fecha, self.get_fecha = entrada_fecha(f, date.today() + timedelta(days=1))
         self.fecha.pack(side="left", padx=8)
-        self.caja = self.plantilla_editor(t, "recordatorio")
+        self.ubicacion = {}
+        for clave, texto, ancho in (
+            ("direccion", "Dirección del consultorio:", 70),
+            ("link_ubicacion", "Link de ubicación (pégalo de Google Maps):", 70),
+            ("duracion_cita", "Duración de la cita (minutos):", 8),
+        ):
+            fila = ttk.Frame(t, style="Tarjeta.TFrame")
+            fila.pack(fill="x", pady=2)
+            ttk.Label(fila, text=texto, style="Tarjeta.TLabel", width=40).pack(side="left")
+            v = tk.StringVar(value=str(getattr(self.app.cfg, clave)))
+            ttk.Entry(fila, textvariable=v, width=ancho).pack(side="left")
+            self.ubicacion[clave] = v
+        self.caja = self.plantilla_editor(t, "recordatorio", altura=9)
         ttk.Button(t, text="Cargar citas", style="Primario.TButton", command=self.cargar).pack(anchor="w", pady=(10, 0))
         ttk.Label(t, text="Se omiten las citas canceladas, completadas y las marcadas «no-show». "
                           "Verás cada mensaje antes de enviar.", style="Tarjeta.Suave.TLabel").pack(anchor="w", pady=(6, 0))
@@ -178,21 +191,35 @@ class PaginaRecordatorios(Pagina):
             dia = self.get_fecha()
         except ValueError:
             return messagebox.showerror("Fecha", "La fecha no es válida (AAAA-MM-DD).")
-        base = self.recordar_plantilla("recordatorio", self.caja)
+        try:
+            duracion = int(self.ubicacion["duracion_cita"].get())
+            if not 5 <= duracion <= 480:
+                raise ValueError
+        except ValueError:
+            return messagebox.showerror("Duración", "La duración debe ser un número de 5 a 480 minutos.")
         cfg = self.app.cfg
+        cfg.direccion = self.ubicacion["direccion"].get().strip()
+        cfg.link_ubicacion = self.ubicacion["link_ubicacion"].get().strip()
+        cfg.duracion_cita = duracion
+        base = self.recordar_plantilla("recordatorio", self.caja)   # también guarda la ubicación
 
         def construir():
             citas = self.cliente().citas(dia.isoformat())
             vigentes = [c for c in citas if c.estado == "confirmada"]
             ds, sin_tel = [], 0
             for c in vigentes:
+                clinica = cfg.clinica or "nuestra clínica"
+                calendario = plantillas.link_calendario(
+                    dia, c.hora, f"Cita en {clinica}", cfg.direccion or cfg.link_ubicacion, cfg.duracion_cita)
                 mensaje = plantillas.renderizar(
-                    base, nombre=plantillas.primer_nombre(c.contacto) or c.contacto, paciente=c.paciente or c.contacto,
-                    fecha=plantillas.fecha_legible(dia), hora=c.hora, clinica=cfg.clinica or "nuestra clínica")
+                    base, direccion=cfg.direccion, link_ubicacion=cfg.link_ubicacion, link_calendario=calendario, nombre=plantillas.primer_nombre(c.contacto) or c.contacto, paciente=c.paciente or c.contacto,
+                    fecha=plantillas.fecha_legible(dia), hora=c.hora, clinica=clinica)
                 ds.append(Destinatario(c.contacto or c.paciente, c.telefono, mensaje, f"{c.hora} · {c.paciente}", ref=c.id,
                                          meta={"citaId": c.id, "contactoId": c.contacto_id}))
             notas = [f"{len(citas) - len(vigentes)} cita(s) omitidas por estar canceladas, completadas o no-show."] \
                 if len(citas) != len(vigentes) else []
+            if not (cfg.direccion or cfg.link_ubicacion):
+                notas.append("Sin dirección ni link: los mensajes salen sin ubicación.")
             return Lote(f"Recordatorios — {plantillas.fecha_legible(dia)}", "recordatorio", ds,
                         vacio="No hay citas confirmadas para esa fecha.", notas=notas)
 
@@ -259,7 +286,8 @@ class PaginaMensajes(Pagina):
             else:
                 aptos = todos
             ds = [Destinatario(c.nombre_completo, c.telefono, plantillas.renderizar(
-                base, nombre=plantillas.primer_nombre(c.nombre), paciente=c.nombre, clinica=cfg.clinica or "nuestra clínica",
+                base, direccion=cfg.direccion, link_ubicacion=cfg.link_ubicacion,
+                nombre=plantillas.primer_nombre(c.nombre), paciente=c.nombre, clinica=cfg.clinica or "nuestra clínica",
                 fecha="[fecha]", hora="[hora]"), ref=c.id, adjuntos=list(adj),
                              meta={"contactoId": c.id, "consentimiento": "registrado" if c.acepta_promociones else "sin_registro"})
                   for c in aptos]
@@ -346,7 +374,8 @@ class PaginaResultados(Pagina):
             return messagebox.showwarning("Falta el consentimiento", "El sistema no tiene registrada la autorización de esta persona. "
                                           "Pídesela y marca la casilla de confirmación para continuar.")
         base = self.recordar_plantilla("resultados", self.caja)
-        mensaje = plantillas.renderizar(base, nombre=plantillas.primer_nombre(c.nombre), clinica=self.app.cfg.clinica or "nuestra clínica",
+        mensaje = plantillas.renderizar(base, direccion=self.app.cfg.direccion, link_ubicacion=self.app.cfg.link_ubicacion,
+                                        nombre=plantillas.primer_nombre(c.nombre), clinica=self.app.cfg.clinica or "nuestra clínica",
                                         paciente=self.paciente.get().strip() or c.nombre)
         d = Destinatario(c.nombre_completo, c.telefono, mensaje, f"{len(self.archivos)} archivo(s)", adjuntos=list(self.archivos), ref=c.id,
                          meta={"contactoId": c.id, "consentimiento": "registrado" if c.acepta_resultados else "confirmado_en_app"})

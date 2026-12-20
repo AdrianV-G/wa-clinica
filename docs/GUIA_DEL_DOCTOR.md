@@ -93,6 +93,12 @@ Resultados de estudios son **datos personales sensibles** (LFPDPPP y NOM-024). A
 | `[fecha]` | Fecha de la cita, ej. «miércoles 16 de diciembre» |
 | `[hora]` | Hora de la cita |
 | `[clinica]` | Nombre de tu clínica |
+| `[direccion]` | Dirección del consultorio |
+| `[link_ubicacion]` | Enlace del mapa (lo copias de Google Maps → Compartir) |
+| `[link_calendario]` | Enlace para agregar la cita a Google Calendar (solo recordatorios) |
+
+La dirección, el enlace del mapa y la duración de la cita se escriben una vez en **Recordatorios** y
+quedan guardados. Si no pones dirección ni enlace, el mensaje sale sin la parte de ubicación.
 
 Si dejas un corchete sin resolver (por ejemplo `[escribe aquí tu oferta]`), la app **no envía** ese
 mensaje y te lo marca con ⚠ hasta que lo corrijas.

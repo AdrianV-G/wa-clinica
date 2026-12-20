@@ -1,5 +1,6 @@
 import threading
 from datetime import date, timedelta
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -78,9 +79,48 @@ def test_variables_sin_resolver_detecta_corchetes():
 
 def test_recordatorio_se_completa():
     t = plantillas.renderizar(plantillas.DE_FABRICA["recordatorio"], nombre="Laura", paciente="Mateo",
-                              clinica="C", fecha=plantillas.fecha_legible(date(2026, 12, 16)), hora="09:00")
+                              clinica="C", fecha=plantillas.fecha_legible(date(2026, 12, 16)), hora="09:00",
+                              direccion="Calle 1", link_ubicacion="https://maps.app.goo.gl/x",
+                              link_calendario="https://calendar.google.com/x")
     assert plantillas.variables_sin_resolver(t) == []
+    assert "Te envío la ubicación:\nCalle 1\nhttps://maps.app.goo.gl/x" in t
     assert "miércoles 16 de diciembre" in t
+
+
+def _recordatorio(**opcionales):
+    return plantillas.renderizar(plantillas.DE_FABRICA["recordatorio"], nombre="Laura", paciente="Mateo",
+                                 clinica="C", fecha="lunes 1", hora="09:00", **opcionales)
+
+
+def test_recordatorio_sin_ubicacion_quita_el_parrafo_completo():
+    t = _recordatorio(direccion="", link_ubicacion="", link_calendario="")
+    assert "ubicación" not in t and "calendario" not in t
+    assert plantillas.variables_sin_resolver(t) == []
+
+
+def test_recordatorio_con_solo_el_link_no_deja_linea_vacia():
+    t = _recordatorio(direccion="", link_ubicacion="https://maps/x", link_calendario="")
+    assert "Te envío la ubicación:\nhttps://maps/x\n\n" in t
+
+
+def test_opcional_vacio_junto_a_datos_de_la_cita_no_borra_el_parrafo():
+    t = plantillas.renderizar("Hola [nombre], estamos en [direccion].", nombre="Ana", direccion="")
+    assert plantillas.variables_sin_resolver(t) == ["[direccion]"]
+
+
+def test_link_de_calendario():
+    url = plantillas.link_calendario(date(2026, 12, 31), "23:30", "Cita en Óptica & Co", "Calle 1", 45)
+    q = parse_qs(urlparse(url).query)
+    assert q["dates"] == ["20261231T233000/20270101T001500"]
+    assert q["text"] == ["Cita en Óptica & Co"] and q["location"] == ["Calle 1"]
+    assert q["ctz"] == ["America/Mexico_City"]
+    assert plantillas.link_calendario(date(2026, 12, 31), "sin hora", "x") == ""
+
+
+def test_el_texto_de_fabrica_anterior_guardado_se_actualiza():
+    viejo = plantillas.ANTERIORES["recordatorio"][0]
+    assert plantillas.texto_de("recordatorio", {"recordatorio": viejo}) == plantillas.DE_FABRICA["recordatorio"]
+    assert plantillas.texto_de("recordatorio", {"recordatorio": "Mi texto"}) == "Mi texto"
 
 
 # ── vinculación ───────────────────────────────────────────────────────────

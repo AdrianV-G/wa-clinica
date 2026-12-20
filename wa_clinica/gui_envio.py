@@ -77,7 +77,7 @@ class VistaEnvio(ttk.Frame):
         der = ttk.Frame(cuerpo, padding=(12, 0, 0, 0))
         der.pack(side="left", fill="y")
         ttk.Label(der, text="Mensaje (puedes editarlo)", style="Suave.TLabel").pack(anchor="w")
-        self.texto = caja_texto(der, width=44, height=12)
+        self.texto = caja_texto(der, width=44, height=18)
         self.texto.pack(fill="x")
         self.adjuntos_lbl = ttk.Label(der, style="Suave.TLabel", wraplength=330, justify="left")
         self.adjuntos_lbl.pack(anchor="w", pady=(6, 0))

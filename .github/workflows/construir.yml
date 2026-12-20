@@ -28,6 +28,10 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
+      - name: La etiqueta coincide con la versión de la app
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^__version__ = "\(.*\)"/\1/p' wa_clinica/__init__.py)"
       - name: Empaquetar
         run: pyinstaller --noconfirm --windowed --name "WA Clinica" --collect-submodules pywhatkit --collect-submodules keyring --copy-metadata keyring --collect-data tkcalendar run.py
       - name: Autoprueba del llavero (Mac)

@@ -84,6 +84,13 @@ Resultados de estudios son **datos personales sensibles** (LFPDPPP y NOM-024). A
 - Confirma nombre y teléfono en la pantalla de confirmación (se muestran los últimos 4 dígitos).
 - Recuerda que WhatsApp Web conserva el archivo en el chat y en tus dispositivos vinculados.
 
+## Versión y actualizaciones
+
+Abajo a la izquierda se ve la versión y la fecha en que se instaló. Al abrir, la app busca si hay una
+más nueva y, si la hay, la descarga a tu carpeta **Descargas** y muestra el botón **Actualizar a X**.
+Cierra la app, descomprime el archivo y reemplaza la anterior. No tienes que vincular de nuevo.
+(En Mac, si escribe el mensaje pero no lo manda, quita «WA Clinica» de *Accesibilidad* y agrégala otra vez.)
+
 ## Palabras entre [corchetes]
 
 | Escribe | Se reemplaza por |

@@ -1,11 +1,11 @@
 import threading
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import pytest
 
 from tools.mock_saas import API_KEY, crear_servidor
-from wa_clinica import config, envio, limite, plantillas, saas, telefonos
+from wa_clinica import actualizacion, config, envio, limite, plantillas, saas, telefonos
 
 
 class LlaveroFalso:
@@ -346,3 +346,65 @@ def test_contactos_recorre_todas_las_paginas_y_filtra_en_servidor(servidor):
     s = saas.Saas(cfg_para(servidor))
     assert len(s.contactos()) == 8
     assert [c.nombre for c in s.contactos(q="extra3")] == ["Extra3"]
+
+
+# ── versión y actualizaciones ─────────────────────────────────────────────
+class Respuesta:
+    def __init__(self, datos=None, cuerpo=b""):
+        self.datos, self.cuerpo = datos, cuerpo
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self.datos
+
+    def iter_content(self, n):
+        yield self.cuerpo
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+class Sesion:
+    def __init__(self, respuesta):
+        self.respuesta = respuesta
+
+    def get(self, url, **kw):
+        return self.respuesta
+
+
+def _release(tag, origen=actualizacion.ORIGEN_DESCARGAS):
+    return Respuesta({"tag_name": tag, "assets": [
+        {"name": "WA-Clinica-Mac.zip", "size": 4, "browser_download_url": origen + tag + "/WA-Clinica-Mac.zip"}]})
+
+
+def test_la_marca_de_instalacion_se_conserva_hasta_cambiar_de_version():
+    uno, dos = datetime(2026, 1, 1, 10, 0), datetime(2026, 2, 2, 11, 0)
+    assert actualizacion.marca_instalacion("0.1.3", uno) == uno
+    assert actualizacion.marca_instalacion("0.1.3", dos) == uno
+    assert actualizacion.marca_instalacion("0.1.4", dos) == dos
+
+
+def test_solo_avisa_de_versiones_mas_nuevas_y_de_nuestro_repo(monkeypatch):
+    monkeypatch.setattr(actualizacion.sys, "platform", "darwin")
+    assert actualizacion.buscar_nueva("0.1.9", Sesion(_release("v0.1.10"))).version == "0.1.10"
+    assert actualizacion.buscar_nueva("0.1.3", Sesion(_release("v0.1.3"))) is None
+    assert actualizacion.buscar_nueva("0.2.0", Sesion(_release("v0.1.9"))) is None
+    assert actualizacion.buscar_nueva("0.1.0", Sesion(_release("v0.2.0", "https://otro.example/"))) is None
+
+
+def test_descarga_completa_o_nada(tmp_path, monkeypatch):
+    monkeypatch.setattr(actualizacion.sys, "platform", "darwin")
+    nueva = actualizacion.Nueva("0.1.4", "https://x/a.zip", 4)
+    with pytest.raises(ValueError):
+        actualizacion.descargar(nueva, tmp_path, Sesion(Respuesta(cuerpo=b"ab")))
+    assert list(tmp_path.glob("WA-*")) == []
+    with pytest.raises(ValueError):
+        actualizacion.descargar(actualizacion.Nueva("0.1.4", "u", 4, "0" * 64), tmp_path, Sesion(Respuesta(cuerpo=b"abcd")))
+    ruta = actualizacion.descargar(nueva, tmp_path, Sesion(Respuesta(cuerpo=b"abcd")))
+    assert ruta.name == "WA-Clinica-Mac-0.1.4.zip" and ruta.read_bytes() == b"abcd"
+    assert list(tmp_path.glob("*.part")) == []

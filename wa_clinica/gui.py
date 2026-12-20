@@ -5,11 +5,11 @@ import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from . import config, limite, reportes
+from . import __version__, actualizacion, config, limite, reportes
 from .gui_envio import Lote, VistaEnvio
 from .gui_paginas import (PaginaCola, PaginaConexion, PaginaMensajes,
                           PaginaRecordatorios, PaginaResultados)
-from .gui_tema import ERROR, SUAVE, aplicar
+from .gui_tema import ERROR, SUAVE, abrir_con_el_sistema, aplicar
 
 SECCIONES = (
     ("Conexión", PaginaConexion),
@@ -43,6 +43,10 @@ class App(tk.Tk):
             b = ttk.Button(lateral, text=nombre, style="Lateral.TButton", command=lambda n=nombre: self.ir_a(n))
             b.pack(fill="x")
             self.botones[nombre] = b
+        instalada = actualizacion.marca_instalacion()
+        ttk.Label(lateral, text=f"Versión {__version__}\nInstalada el {instalada:%d/%m/%Y %H:%M}",
+                  style="Version.Lateral.TLabel", padding=(16, 10)).pack(side="bottom", fill="x")
+        self.lateral = lateral
 
         der = ttk.Frame(self)
         der.pack(side="left", fill="both", expand=True)
@@ -63,6 +67,31 @@ class App(tk.Tk):
         self.refrescar_conteo()
         if self.cfg.vinculada and reportes.pendientes():
             threading.Thread(target=lambda: reportes.reintentar(self.cfg), daemon=True).start()
+        self.after(1500, self.buscar_actualizacion)
+
+    def buscar_actualizacion(self):
+        """En segundo plano y en silencio: sin internet, la app sigue igual."""
+        def hilo():
+            try:
+                nueva = actualizacion.buscar_nueva()
+                if nueva:
+                    ruta = actualizacion.descargar(nueva)
+                    self.after(0, lambda: self.avisar_actualizacion(nueva.version, ruta))
+            except Exception:  # noqa: BLE001 — se reintenta al volver a abrir
+                pass
+
+        threading.Thread(target=hilo, daemon=True).start()
+
+    def avisar_actualizacion(self, version: str, ruta):
+        texto = (f"Se descargó la versión {version} en:\n{ruta}\n\nPara instalarla: cierra WA Clinica, "
+                 "descomprime el archivo y reemplaza la aplicación anterior. No tienes que vincular de nuevo.")
+
+        def ver():
+            messagebox.showinfo("Versión nueva", texto)
+            abrir_con_el_sistema(ruta.parent)
+
+        ttk.Button(self.lateral, text=f"Actualizar a {version}", style="Activo.Lateral.TButton",
+                   command=ver).pack(side="bottom", fill="x")
 
     def refrescar_conteo(self):
         self.conteo.configure(text=f"Hoy: {limite.enviados_hoy()} de {self.cfg.limite_diario} mensajes")

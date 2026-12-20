@@ -69,6 +69,7 @@ def aplicar(root: tk.Tk) -> None:
 
     s.configure("Lateral.TFrame", background=LATERAL)
     s.configure("Lateral.TLabel", background=LATERAL, foreground="#FFFFFF", font=fuente(3, True))
+    s.configure("Version.Lateral.TLabel", background=LATERAL, foreground="#A9C2BB", font=fuente(-2))
     for nombre, fondo in (("Lateral.TButton", LATERAL), ("Activo.Lateral.TButton", LATERAL_ACTIVO)):
         s.configure(nombre, background=fondo, foreground="#FFFFFF", anchor="w", padding=(16, 10),
                     borderwidth=0, bordercolor=fondo, lightcolor=fondo, darkcolor=fondo)

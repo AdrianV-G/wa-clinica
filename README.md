@@ -21,6 +21,9 @@ SaaS (web)  ◄── HTTPS + x-api-key ──  WA Clinica (computadora del cons
  cola wa-jobs  ── resultado ◄────────   (pywhatkit + pyautogui)
 ```
 
+Los recordatorios pueden llevar la ubicación del consultorio y el enlace para agregar la cita a Google
+Calendar. La app muestra su versión y descarga la nueva cuando la hay (ver [`HANDOFF.md`](HANDOFF.md)).
+
 La app **pregunta** al SaaS (nunca al revés), arma los mensajes, los muestra uno por uno y solo envía tras
 confirmación. Envía simulando clics en WhatsApp Web; por eso la computadora debe estar encendida, con Chrome
 y WhatsApp Web vinculado, y sin usar mouse/teclado durante el envío.
@@ -29,7 +32,7 @@ y WhatsApp Web vinculado, y sin usar mouse/teclado durante el envío.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest -q                      # pruebas (43)
+.venv/bin/python -m pytest -q                      # pruebas (51)
 .venv/bin/python -m tools.mock_saas                # SaaS de mentira en :8765, API key «clave-de-prueba»
 WA_CLINICA_SIMULAR=1 python3 run.py                # la app SIN mandar nada por WhatsApp
 ```

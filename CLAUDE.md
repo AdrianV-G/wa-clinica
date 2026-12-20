@@ -10,6 +10,7 @@ Mongo, n8n ni nada de ese repo**: no copies cosas de allá sin pensarlo.
 - `wa_clinica/saas.py` — cliente HTTP del puente (`x-api-key`). Contrato en `docs/CONTRATO_API_SAAS.md`.
 - `wa_clinica/envio.py` — **única** ruta de envío (`enviar_uno`/`enviar_lote`), tope diario, bitácora.
 - `wa_clinica/limite.py`, `telefonos.py`, `plantillas.py` — tope local, normalización MX, variables `[x]`.
+- `wa_clinica/actualizacion.py` — versión instalada y descarga de la Release nueva. Publicar: ver `HANDOFF.md`.
 - `wa_clinica/gui*.py` — Tkinter. Toda sección arma un `Lote` y termina en `VistaEnvio` (revisar + confirmar).
 - `tools/mock_saas.py` — SaaS falso con la forma del contrato. `WA_CLINICA_SIMULAR=1` evita abrir WhatsApp.
 
